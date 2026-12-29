@@ -8,7 +8,7 @@ window.flipBook = function (root, G, O = {}) {
 
   /* ---------- the pages, drawn the way they print: 50 units wide, with the printer's trim cut off ---------- */
   const CUT = .7576, SPAN = 50 - 2 * CUT, PAPER = "#f7f0e2", INK = "#2a1a28", own = n => n + (/s$/i.test(n) ? "’" : "’s"), date = `${G.d} ${MONTHS[G.m - 1]} ${G.y}`;
-  const sky = makeSky(document.createElement("canvas"), { city: G.city, y: G.y, m: G.m, d: G.d, min: G.min, paused: () => true }); sky.setPeople(W.map(p => ({ id: p.id, n: p.n, sent: true, seat: p.seat }))); const dots = sky.plan().dots, star = W.map((p, i) => sky.star(i) || "up here");
+  const sky = makeSky(document.createElement("canvas"), { city: G.city, y: G.y, m: G.m, d: G.d, min: G.min, still: true }); sky.setPeople(W.map(p => ({ id: p.id, n: p.n, sent: true, seat: p.seat }))); const dots = sky.plan().dots, star = W.map((p, i) => sky.star(i) || "up here");
   let art = null, U = 20;
   const wrap = (c, t, w) => { const out = []; let l = ""; for (const k of t.split(" ")) { const n = l ? l + " " + k : k; if (l && c.measureText(n).width > w) { out.push(l); l = k; } else l = n; } if (l) out.push(l); return out; };
   const put = (c, t, font, size, lead, x, y, w, col, mid) => { c.font = `${size}px ${font}`; c.fillStyle = col; c.textAlign = mid ? "center" : "left"; c.textBaseline = "alphabetic"; const l = wrap(c, t, w); l.forEach((k, i) => c.fillText(k, x, y + size * lead * i + size * (lead / 2 + .32))); return l.length * size * lead; };
@@ -20,7 +20,7 @@ window.flipBook = function (root, G, O = {}) {
     star(c, i) { if (art) c.drawImage(art, 8.5, 5.5, 33, 33); const k = 33 / 400; c.strokeStyle = "#a3222f"; c.lineWidth = 1.8 * k; c.beginPath(); c.arc(8.5 + (200 + dots[i][0] * 186) * k, 5.5 + (200 + dots[i][1] * 186) * k, 13 * k, 0, 7); c.stroke(); put(c, `${own(W[i].n)} star is ${star[i]}`, TIR, 2, 1.3, 25, 42.8, 44, INK, 1); },
     words(c, i) {
       const p = W[i], x = 5.6, w = 39.4; let y = 5.2 + put(c, p.n, ROZ, 5.2, 1.05, x, 5.2, w, "#7e1522"); const two = p.t && p.x, one = p.t || p.x, room = 35.2 - y; let z = 2.9;
-      const tall = z => { c.font = `${z}px ${TIR}`; let h = z * .7 + wrap(c, one || " ", w).length * z * 1.42; if (two) { c.font = `${z * .72}px ${TIR}`; h += z * .72 * .7 + wrap(c, p.x, w).length * z * .72 * 1.42; } return h; }; while (z > 1.1 && tall(z) > room) z -= .08;
+      const tall = z => { c.font = `${z}px ${TIR}`; let h = z * .7 + wrap(c, one || " ", w).length * z * 1.42; if (two) { c.font = `${z * .72}px ${TIR}`; h += z * .72 * .7 + wrap(c, p.x, w).length * z * .72 * 1.42; } return h; }; while (z > .8 && tall(z) > room) z -= .08;
       if (one) { y += z * .7; y += put(c, one, TIR, z, 1.42, x, y, w, INK); if (two) put(c, p.x, TIR, z * .72, 1.42, x, y + z * .5, w, "#4a3541"); } else put(c, `What ${p.n} said will be written here.`, TIR, 2.1, 1.42, x, y + 1.5, w, "#8b7468");
       code(c, `${G.at}/${p.id}`, x, 38.4, 7); put(c, "Hear it in", TIR, 1.7, 1.3, x + 8.2, 39.7, 30, "#4a3541"); put(c, `${own(p.n)} own voice`, TIR, 1.7, 1.3, x + 8.2, 41.9, 30, "#4a3541");
     },
@@ -89,7 +89,7 @@ window.flipBook = function (root, G, O = {}) {
   /* ---------- the turning ---------- */
   const side = new Array(L).fill(0); let fly = [], held = null, dirty = true, last = 0, raf = 0, seen = false, ready = false, touched = false;
   const right = () => { for (let i = 0; i < L; i++) if (side[i] === 0) return i; return -1; }, left = () => { for (let i = L - 1; i >= 0; i--) if (side[i] === 1) return i; return -1; };
-  const lift = (d, g = .8) => { if (fly.length > 3) return null; const i = d > 0 ? right() : left(); if (i < 0) return null; const f = { i, t: d > 0 ? 0 : 1, v: 0, q: d, dir: d, g, to: d > 0 ? 0 : 1 }; side[i] = 2; fly.push(f); hush(); return f; };
+  const lift = (d, g = .8) => { if (fly.length > 3 || fly.some(f => !f.peek && f.dir !== d)) return null; const i = d > 0 ? right() : left(); if (i < 0) return null; const f = { i, t: d > 0 ? 0 : 1, v: 0, q: d, dir: d, g, to: d > 0 ? 0 : 1 }; side[i] = 2; fly.push(f); hush(); return f; };
   const land = f => { side[f.i] = f.to; fly = fly.filter(k => k !== f); thump(f); if (on >= 0 && right() - 1 !== on) hush(); caption(); };
   function step(dt) {
     for (const f of [...fly]) {
@@ -152,7 +152,7 @@ window.flipBook = function (root, G, O = {}) {
   const hint = el("p", "fb-i", O.hint || "Take a corner and turn the page"), rootHint = () => { hint.classList.add("off"); window.tell?.("flip"); };
 
   root.setAttribute("role", "group"); root.setAttribute("aria-label", "A book you can turn page by page"); root.append(cv, hit); root.after(hint, cap, text); cap.addEventListener("keydown", e => { if (e.key === "ArrowRight") next.click(); if (e.key === "ArrowLeft") prev.click(); });
-  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); ready = false; root.classList.remove("on"); });
+  const parts = [cv, hit, hint, cap, text]; cv.addEventListener("webglcontextlost", e => { e.preventDefault(); ready = false; hush(); root.classList.remove("on"); for (const x of parts) x.hidden = true; }); cv.addEventListener("webglcontextrestored", () => { for (const x of parts) x.remove(); flipBook(root, G, { ...O, start: Math.max(1, side.filter(k => k === 1).length) }); });
 
   /* ---------- ready, then it turns its first page by itself ---------- */
   const all = W.map(p => p.n + p.t + p.x).join("") + G.a + G.b + G.place + "0123456789:&’,. Hear it in own voice star is A sample";

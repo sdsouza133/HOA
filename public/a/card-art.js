@@ -1,5 +1,5 @@
 /* the constellation printed on the card */
 window.cardArt = function (G) {
-  const sky = makeSky(document.createElement("canvas"), { city: G.city, y: G.y, m: G.m, d: G.d, min: G.min }); sky.setPeople(G.seats.map((s, i) => ({ id: "" + i, n: "", sent: true, seat: s }))); const { dots, edges, small } = sky.plan(), P = p => [200 + p[0] * 186, 200 + p[1] * 186];
+  const sky = makeSky(document.createElement("canvas"), { city: G.city, y: G.y, m: G.m, d: G.d, min: G.min, still: true }); sky.setPeople(G.seats.map((s, i) => ({ id: "" + i, n: "", sent: true, seat: s }))); const { dots, edges, small } = sky.plan(), P = p => [200 + p[0] * 186, 200 + p[1] * 186];
   return `<circle cx="200" cy="200" r="194" fill="none" stroke="#a3222f" stroke-width="1.4"/><circle cx="200" cy="200" r="199" fill="none" stroke="#a3222f" stroke-width=".7"/>` + small.map(([x, y, m]) => { const [a, b] = P([x, y]); return `<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${Math.max(.5, (5 - m) * .42).toFixed(2)}" fill="#2a1a28" fill-opacity=".45"/>`; }).join("") + edges.map(([i, j]) => { const a = P(dots[i]), b = P(dots[j]); return `<path d="M${a.map(v => v.toFixed(1))}L${b.map(v => v.toFixed(1))}" stroke="#a3222f" stroke-width="1.6"/>`; }).join("") + dots.map(p => { const [x, y] = P(p); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#a3222f"/>`; }).join("");
 };

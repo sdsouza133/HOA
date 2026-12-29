@@ -2,7 +2,7 @@
 const P = require(process.env.PUPPETEER || "puppeteer-core"), fs = require("fs");
 const z = ms => new Promise(r => setTimeout(r, ms)), B = "http://localhost:8791", O = require("path").join(__dirname, "out") + "/";
 (async () => {
-  const b = await P.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + __dirname + "/mic.wav", "--mute-audio", "--disable-features=HardwareMediaKeyHandling,MediaSessionService,AudioServiceSandbox", "--autoplay-policy=no-user-gesture-required"] });
+  const b = await P.launch({ executablePath: process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + __dirname + "/mic.wav", "--mute-audio", "--disable-features=HardwareMediaKeyHandling,MediaSessionService,AudioServiceSandbox", "--autoplay-policy=no-user-gesture-required"] });
   const p = await b.newPage(), er = [];
   p.on("pageerror", e => er.push(e.message)); p.on("console", m => m.type() === "error" && er.push(m.text()));
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

@@ -43,5 +43,11 @@ Website, family voice notes and the finished gifts. One Node file (`server.js`),
 - `OWNER_NAME`, `OWNER_ADDRESS` and `CONTACT_EMAIL` appear in the privacy policy.
 - Any transcription service must agree not to keep recordings or train on them, because the policy promises it.
 
+## Lost links
+There are no accounts. The giver's private link is emailed to them when they begin and when they pay, and `/find` sends it again. `RESEND_KEY` switches the emails on; without it `/find` gives our address. Relatives never need an email or a login.
+
+## Sound
+Phones only allow sound that begins inside a real tap. `home.js` opens the player and the music in that tap and fetches files ahead. Test with `--autoplay-policy=user-gesture-required`, never with the rule switched off.
+
 ## Tests
 See `tests/README.md`. Run `attack`, `copies`, `pay` and `ga` before every release.

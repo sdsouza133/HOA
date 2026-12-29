@@ -25,10 +25,10 @@
   function enter(s) {
     if (s === scene) return; scene = s; $("#ppl").classList.toggle("on", s === "ring" || s === "fin");
     if (s === "sky") { sky.write(""); sky.S.min = 1290; sky.mode("drift"); } else if (s === "names") { sky.S.min = 1290; sky.mode("drift"); sky.write(pair, .4); } else if (s === "turn") { sky.write(""); sky.mode("turn"); } else if (s === "ring") { sky.write(""); sky.S.min = F.min; folk(0); sky.mode("people"); } else if (s === "fin") { sky.write(""); sky.S.min = F.min; folk(N); sky.mode("people"); }
-    if (/^v/.test(s)) { const i = +s.slice(1), new1 = !(sky.S.people[i] && sky.S.people[i].sent); sky.write(""); sky.S.min = F.min; folk(i + 1); sky.mode("one", i); if (new1) sky.flash(i); $("#sn").textContent = V[i].t ? V[i].n : ""; Q = partsOf(V[i]); part = 0; $("#sq").textContent = V[i].t ? Q[0].t : V[i].n; $("#sq").lang = /[\u0900-\u097f]/.test(V[i].t) ? "hi" : "en"; $("#sx").textContent = Q[0].x; on = i; t0 = performance.now(); if (snd) voice(i); } else { on = -1; hush(); }
+    if (/^v/.test(s)) { const i = +s.slice(1), new1 = !(sky.S.people[i] && sky.S.people[i].sent); sky.write(""); sky.S.min = F.min; folk(i + 1); sky.mode("one", i); if (new1) sky.flash(i); $("#sn").textContent = V[i].t ? V[i].n : ""; Q = partsOf(V[i]); part = 0; $("#sq").textContent = V[i].t ? Q[0].t : V[i].n; $("#sq").lang = /[\u0900-\u097f]/.test(V[i].t) ? "hi" : "en"; $("#sx").textContent = Q[0].x; on = i; t0 = performance.now(); if (snd) voice(i); } else { on = -1; if (said) hush(); }
   }
   function draw() {
-    const r = film.getBoundingClientRect(), h = H(); p = -r.top / h; $("#hd")?.classList.toggle("solid", p > T.end + .4); hidden = r.bottom < 0 || (p > T.open + .1 && p < T.zoom + .1); if (r.bottom < -h * .5) { if (on >= 0) { on = -1; hush(); } stopFilm(); duck(true); return; } duck(false);
+    const r = film.getBoundingClientRect(), h = H(); p = -r.top / h; $("#hd")?.classList.toggle("solid", p > T.end + .4); hidden = r.bottom < 0 || (p > T.open + .1 && p < T.zoom + .1); if (r.bottom < -h * .5) { if (on >= 0 || !vo.paused) { on = -1; hush(); } stopFilm(); duck(true); return; } duck(false);
     if (p > .1) load();
     show($("#hero"), cl(1 - (p - .3) / .35), -cl(p / .7) * 60);
     const bo = p < T.zoom ? cl((p - T.box) / .3) : 1 - cl((p - T.zoom - .2) / .3), z = cl((p - T.zoom) / .55); show($("#boxw"), bo); if (bo > 0 && im.length) { const o = cl((p - T.open) / (T.zoom - T.open - .15)), i = Math.round(sm(o) * (im.length - 1)), m = im[i]; if (i !== cur && m.complete && m.naturalWidth) { fx.drawImage(m, 0, 0, fc.width, fc.height); cur = i; } $("#lay").style.opacity = cl((i - 17) / 6) * .86; fr.style.transform = z ? `scale(${Math.exp(z * z * 2.2).toFixed(4)})` : ""; }
@@ -40,10 +40,22 @@
   let tick = 0; addEventListener("scroll", () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; draw(); }); }, { passive: true }); addEventListener("resize", fit); new ResizeObserver(fit).observe(pin);
 
   /* ---------- sound ---------- */
-  let snd = false, ac = null, bed = null, said = null; const vo = new Audio(); vo.preload = "auto";
-  async function sound(v) { snd = v; $("#sd").textContent = v ? "Turn sound off" : "Turn sound on"; if (v && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); bed = ac.createGain(); bed.gain.value = 0; bed.connect(ac.destination); const b = await ac.decodeAudioData(await (await fetch("/a/bed.m4a")).arrayBuffer()), s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bed); s.start(); } catch (e) { bed = null; } } if (ac && ac.state === "suspended") ac.resume(); if (!v) hush(); level(); }
+  let snd = false, ac = null, bed = null, said = null, tune = null, touched = false; const vo = new Audio(), INTRO = own ? "" : "/a/s/open-it.m4a", got = new Map(), asked = new Map(); vo.preload = "auto";
+  /* files are fetched before they're needed, so a press is answered at once */
+  const early = u => { if (u && !asked.has(u)) asked.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => got.set(u, URL.createObjectURL(b))).catch(() => asked.delete(u))); }, song = () => tune ||= fetch("/a/bed.m4a").then(r => r.arrayBuffer()).catch(() => { tune = null; });
+  addEventListener("load", () => setTimeout(() => { if (navigator.connection?.saveData) return; early(INTRO); song(); early(V[0].s); }, 600));
+  /* phones only allow sound that begins inside a real tap, so the player and the music are both opened here, before anything waits */
+  function sound(v, line) {
+    snd = v; try { localStorage.setItem("quiet", v ? "" : "1"); } catch (e) { }
+    if (v) { if (!touched) { touched = true; if (line) { vo.src = got.get(line) || line; vo.play().catch(() => { }); } else if (!vo.src) vo.load(); }
+      if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); bed = ac.createGain(); bed.gain.value = 0; bed.connect(ac.destination); song().then(b => ac.decodeAudioData(b)).then(b => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bed); s.start(); level(); }).catch(() => { }); } catch (e) { ac = bed = null; }
+      if (ac && ac.state !== "running") ac.resume(); } else hush();
+    $("#sd").textContent = v ? "Turn sound off" : "Turn sound on"; const m = $("#mu"); if (m) { m.setAttribute("aria-pressed", v); m.setAttribute("aria-label", v ? "Turn sound off" : "Turn sound on"); } level();
+  }
+  /* sound is on from the first tap anywhere, unless they switched it off before */
+  { let no = false; try { no = localStorage.getItem("quiet") === "1"; } catch (e) { } if (!own && !no) { const first = e => { if (e.target.closest?.("#play,#pp,#sd,#mu,.ck,a,input,.fb,.fb-n")) return; for (const n of ["pointerup", "click"]) removeEventListener(n, first); if (!snd) sound(true); }; for (const n of ["pointerup", "click"]) addEventListener(n, first); } }
   let away = false; const level = () => { if (bed) bed.gain.setTargetAtTime(!snd || away ? 0 : vo.paused || vo.ended ? .45 : .07, ac.currentTime, vo.paused || vo.ended ? .9 : .25); }, duck = v => { if (v !== away) { away = v; level(); } }; for (const n of ["play", "pause", "ended"]) vo.addEventListener(n, level);
-  function voice(i) { const w = { i }; w.done = new Promise(r => { w.end = r; }); said?.end(); said = w; vo.src = V[i].s; vo.play().catch(() => setTimeout(w.end, 4200)); } function hush() { vo.pause(); said?.end(); said = null; } vo.addEventListener("ended", () => { if (scene === "fin") { on = -1; sky.S.sel = -1; } said?.end(); });
+  function voice(i) { const w = { i }; w.done = new Promise(r => { w.end = r; }); said?.end(); said = w; vo.src = got.get(V[i].s) || V[i].s; early(V[i + 1]?.s); vo.play().catch(() => setTimeout(w.end, 4200)); } function hush() { vo.pause(); said?.end(); said = null; } vo.addEventListener("ended", () => { if (scene === "fin") { on = -1; sky.S.sel = -1; } said?.end(); });
 
   /* a phone call pauses the voice, so the film stops with it instead of running on in silence */
   vo.addEventListener("pause", () => { if (run && said && !vo.ended) stopFilm(); });
@@ -53,11 +65,11 @@
   const glide = (to, ms, id) => new Promise(done => { const a = p, s = performance.now(); (function f(n) { if (run !== id) return done(false); const t = cl((n - s) / ms); scrollTo({ top: film.offsetTop + (a + (to - a) * (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)) * H(), behavior: "instant" }); t < 1 ? requestAnimationFrame(f) : done(true); })(s); });
   async function playFilm() {
     const id = run = Math.random() + 1; lab(); const go = async (to, ms, stay = 0) => { if (run !== id) return false; if (to <= p + .02) return true; const ok = await glide(to, ms * cl((to - p) / 1.2, .35, 1), id); if (ok && stay) await wait(stay); return ok && run === id; };
-    for (const s of [[T.open - .12, 2600, 900], [T.zoom - .02, 4600, 1300], [T.names + .5, 2600, 1900], [T.ring - .3, 6200, 1300], [T.ring + .4, 1700, 1500]]) if (!await go(...s)) return;
+    for (const s of [[T.open - .12, 1900, 500], [T.zoom - .02, 3000, 700], [T.names + .5, 1700, 1100], [T.ring - .3, 3800, 800], [T.ring + .4, 1200, 700]]) if (!await go(...s)) return;
     for (let i = 0; i < N; i++) { const at = T.v + i * T.step + .5; if (p > at + .3) continue; if (!await go(at, 1500)) return; for (let k = 0; scene !== "v" + i && k < 60; k++) await wait(50); if (run !== id) return; if (snd) { if (said?.i !== i || (vo.paused && !vo.ended)) voice(i); await Promise.race([said.done, wait(own ? 64000 : 17000)]); } else await wait(4200); if (run !== id) return; await wait(700); }
-    await go(T.fin + .7, 2400); stopFilm();
+    if (await go(T.fin + .7, 2400) && run === id) stopFilm();
   }
-  $("#play").addEventListener("click", async () => { window.tell?.("play"); load(); sound(true); playFilm(); }); $("#pp").addEventListener("click", () => run ? (stopFilm(), hush()) : playFilm()); $("#sd").addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); });
+  $("#play").addEventListener("click", async () => { window.tell?.("play"); load(); sound(true, p < .6 ? INTRO : ""); playFilm(); }); $("#mu")?.addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); }); $("#pp").addEventListener("click", () => run ? (stopFilm(), hush()) : playFilm()); $("#sd").addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); });
   for (const n of ["wheel", "touchmove"]) addEventListener(n, stopFilm, { passive: true }); addEventListener("keydown", e => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key) && !/BUTTON|INPUT|SUMMARY/.test(document.activeElement.tagName)) stopFilm(); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { stopFilm(); vo.pause(); ac && ac.suspend(); } else ac && snd && ac.resume(); });
 
   /* ---------- what people say: dark until somebody has really said it ---------- */

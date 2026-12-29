@@ -1,7 +1,7 @@
 // turn the pages with a real drag, stop half way for a picture, let go both ways. args: width height tag [base] [path]
 const P = require(process.env.PUPPETEER || "puppeteer-core"), z = ms => new Promise(r => setTimeout(r, ms)), [, , W, H, T, B = "http://localhost:8791", path = "/"] = process.argv, O = require("path").join(__dirname, "out") + "/";
 (async () => {
-  const b = await P.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new", args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required", "--disable-features=HardwareMediaKeyHandling,MediaSessionService", "--use-angle=metal", "--enable-gpu"] }), p = await b.newPage(), er = [];
+  const b = await P.launch({ executablePath: process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new", args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required", "--disable-features=HardwareMediaKeyHandling,MediaSessionService", "--use-angle=metal", "--enable-gpu"] }), p = await b.newPage(), er = [];
   p.on("pageerror", e => er.push(e.message)); p.on("console", m => /error|warn/.test(m.type()) && er.push(m.text()));
   const phone = +W < 700; await p.setViewport({ width: +W, height: +H, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone }); await p.goto(B + path); await z(1000);
   const s = n => p.screenshot({ path: `${O}fl-${T}-${n}.jpg`, type: "jpeg", quality: 86 }), st = () => p.evaluate(() => JSON.stringify(BOOK.state()));

@@ -109,12 +109,12 @@ window.makeSky = function (cv, opt = {}) {
   cv.addEventListener("pointerdown", e => { if (S.mode !== "turn") return; pull = null; drag = { x: e.clientX, m: S.min }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener("pointermove", e => { if (!drag) return; const m = drag.m + (e.clientX - drag.x) * 400 / Math.min(430, W * .62); S.min = ((Math.round(m) % 1440) + 1440) % 1440; S.onhour && S.onhour(S.min); });
   for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, () => { drag = null; });
-  new ResizeObserver(size).observe(cv); document.addEventListener("visibilitychange", () => { seen = !document.hidden; });
-  const now = new Date(); when(opt.y || now.getFullYear(), opt.m || now.getMonth() + 1, opt.d || now.getDate()); size(); requestAnimationFrame(frame);
+  if (!opt.still) { new ResizeObserver(size).observe(cv); document.addEventListener("visibilitychange", () => { seen = !document.hidden; }); }
+  const now = new Date(); when(opt.y || now.getFullYear(), opt.m || now.getMonth() + 1, opt.d || now.getDate()); size(); if (!opt.still) requestAnimationFrame(frame);
   document.fonts.load("80px Rozha").then(() => { if (words) write(words, S.wy); });
   return {
     S, write, setPeople, seat, calm, spot: i => seats[i] ? scr(prj(seats[i].v)) : null, star: i => seats[i]?.n || "",
-    mode(m, sel = -1) { S.mode = m; S.sel = sel; }, city(i) { city = DATA.cities[i]; }, date(y, m, d) { when(y, m, d); }, hour(m, ease) { if (ease && !calm) pull = m; else { S.min = m; S.onhour && S.onhour(m); } },
+    mode(m, sel = -1) { S.mode = m; S.sel = sel; }, city(i) { city = DATA.cities[i]; }, date(y, m, d) { when(y, m, d); }, hour(m, ease) { if (ease && !calm) pull = m; else { pull = null; S.min = m; S.onhour && S.onhour(m); } },
     plan: () => { const l = lst(S.min, city[2]), a = Math.sin(city[1] * R), k = Math.cos(city[1] * R); return { dots: seats.slice(0, S.people.length).map(o => prj(o.v)), edges, small: ST.filter(q => q[3] < 4.4).map(q => [at(q, l, a, k), q[3]]).filter(q => q[0][2] > .02).map(([v, m]) => [...prj(v), m]) }; },
     flash(i) { if (S.people[i]) S.people[i].flash = 1; }, size, snap() { aim(true); disc = S.mode === "people" ? 1 : 0; }, still: () => Math.abs(cam.k - want.k) < want.k * .012
   };

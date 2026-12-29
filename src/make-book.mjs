@@ -8,6 +8,7 @@ if (!s.wrapped && !draft) { console.error("It isn't wrapped yet, so the codes in
 fs.mkdirSync(out, { recursive: true });
 for (const w of ["inside", "cover"]) {
   const f = path.resolve(out, w + ".pdf"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "book-"));
-  spawnSync("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--disable-gpu", "--user-data-dir=" + tmp, "--no-pdf-header-footer", "--virtual-time-budget=9000", "--print-to-pdf=" + f, `${u.origin}${at}/book?${w}`], { timeout: 60000 });
-  fs.rmSync(tmp, { recursive: true, force: true }); console.log(f, (fs.readFileSync(f, "latin1").match(/\/Type\s*\/Page\b/g) || []).length, "pages");
+  const made = path.join(tmp, w + ".pdf"), c = spawnSync(process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--disable-gpu", "--user-data-dir=" + tmp, "--no-pdf-header-footer", "--virtual-time-budget=9000", "--print-to-pdf=" + made, `${u.origin}${at}/book?${w}`], { timeout: 60000 });
+  if (c.status !== 0 || !fs.existsSync(made)) { console.error(`Chrome didn't make ${w}.pdf. Any older one in the folder is not this book.`); process.exit(1); }
+  fs.copyFileSync(made, f); fs.rmSync(tmp, { recursive: true, force: true }); console.log(f, (fs.readFileSync(f, "latin1").match(/\/Type\s*\/Page\b/g) || []).length, "pages");
 }

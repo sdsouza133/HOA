@@ -8,3 +8,4 @@ src/make-samples.py
 *.log
 tests/out/
 *.command
+brand/
