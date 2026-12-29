@@ -40,14 +40,14 @@
   let tick = 0; addEventListener("scroll", () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; draw(); }); }, { passive: true }); addEventListener("resize", fit); new ResizeObserver(fit).observe(pin);
 
   /* ---------- sound ---------- */
-  let snd = false, ac = null, bed = null, said = null, tune = null, touched = false; const vo = new Audio(), INTRO = own ? "" : "/a/s/open-it.m4a", got = new Map(), asked = new Map(); vo.preload = "auto";
+  let snd = false, ac = null, bed = null, said = null, tune = null, touched = false; const vo = new Audio(), got = new Map(), asked = new Map(); vo.preload = "auto";
   /* files are fetched before they're needed, so a press is answered at once */
   const early = u => { if (u && !asked.has(u)) asked.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => got.set(u, URL.createObjectURL(b))).catch(() => asked.delete(u))); }, song = () => tune ||= fetch("/a/bed.m4a").then(r => r.arrayBuffer()).catch(() => { tune = null; });
-  addEventListener("load", () => setTimeout(() => { if (navigator.connection?.saveData) return; early(INTRO); song(); early(V[0].s); }, 600));
+  addEventListener("load", () => setTimeout(() => { if (navigator.connection?.saveData) return; song(); early(V[0].s); }, 600));
   /* phones only allow sound that begins inside a real tap, so the player and the music are both opened here, before anything waits */
-  function sound(v, line) {
+  function sound(v) {
     snd = v; try { localStorage.setItem("quiet", v ? "" : "1"); } catch (e) { }
-    if (v) { if (!touched) { touched = true; if (line) { vo.src = got.get(line) || line; vo.play().catch(() => { }); } else if (!vo.src) vo.load(); }
+    if (v) { if (!touched) { touched = true; if (!vo.src) { vo.src = "/a/s/hush.m4a"; vo.play().catch(() => { }); } }
       if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); bed = ac.createGain(); bed.gain.value = 0; bed.connect(ac.destination); song().then(b => ac.decodeAudioData(b)).then(b => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bed); s.start(); level(); }).catch(() => { }); } catch (e) { ac = bed = null; }
       if (ac && ac.state !== "running") ac.resume(); } else hush();
     $("#sd").textContent = v ? "Turn sound off" : "Turn sound on"; const m = $("#mu"); if (m) { m.setAttribute("aria-pressed", v); m.setAttribute("aria-label", v ? "Turn sound off" : "Turn sound on"); } level();
@@ -69,7 +69,7 @@
     for (let i = 0; i < N; i++) { const at = T.v + i * T.step + .5; if (p > at + .3) continue; if (!await go(at, 1500)) return; for (let k = 0; scene !== "v" + i && k < 60; k++) await wait(50); if (run !== id) return; if (snd) { if (said?.i !== i || (vo.paused && !vo.ended)) voice(i); await Promise.race([said.done, wait(own ? 64000 : 17000)]); } else await wait(4200); if (run !== id) return; await wait(700); }
     if (await go(T.fin + .7, 2400) && run === id) stopFilm();
   }
-  $("#play").addEventListener("click", async () => { window.tell?.("play"); load(); sound(true, p < .6 ? INTRO : ""); playFilm(); }); $("#mu")?.addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); }); $("#pp").addEventListener("click", () => run ? (stopFilm(), hush()) : playFilm()); $("#sd").addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); });
+  $("#play").addEventListener("click", async () => { window.tell?.("play"); load(); sound(true); playFilm(); }); $("#mu")?.addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); }); $("#pp").addEventListener("click", () => run ? (stopFilm(), hush()) : playFilm()); $("#sd").addEventListener("click", () => { sound(!snd); if (snd && on >= 0) voice(on); });
   for (const n of ["wheel", "touchmove"]) addEventListener(n, stopFilm, { passive: true }); addEventListener("keydown", e => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key) && !/BUTTON|INPUT|SUMMARY/.test(document.activeElement.tagName)) stopFilm(); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { stopFilm(); vo.pause(); ac && ac.suspend(); } else ac && snd && ac.resume(); });
 
   /* ---------- what people say: dark until somebody has really said it ---------- */
@@ -81,6 +81,14 @@
 
   /* ---------- the book you turn by hand ---------- */
   if ($("#flip")) { const near = new IntersectionObserver(q => { if (!q[0].isIntersecting) return; near.disconnect(); const bare = t => t.replace(/[“”]/g, ""); window.BOOK = flipBook($("#flip"), { ...F, at: "/sample", sample: true, people: DEMO.map((q, i) => ({ id: q[0], n: q[1], seat: i, t: q[3] ? bare(q[2]) : "", x: q[3] || bare(q[2]), s: `/a/s/demo-${q[0]}.m4a`, e: PAGE.demo[q[0]] })) }, { onvoice: hush }); }, { rootMargin: "1400px 0px" }); near.observe($("#flip")); }
+
+  /* ---------- the wooden box opens as you scroll ---------- */
+  if ($("#wbx")) {
+    let nm = "Ira & Neel", ln = "Toronto, 16 May 2027, 9:24 pm"; try { const d = JSON.parse(sessionStorage.getItem("sky-draft") || "null"); if (d?.a && d?.b) { nm = `${d.a} & ${d.b}`; ln = "Their city, their day, their hour"; } } catch (e) { }
+    let W = null, tk = 0; const pn = $("#wpin"), still = matchMedia("(prefers-reduced-motion:reduce)").matches, WC = $$(".wc"), on = () => { tk = 0; if (!W) return; const r = pn.getBoundingClientRect(), q = still ? 1 : cl(-r.top / Math.max(1, r.height - innerHeight)), f = q < .07 ? 0 : q < .42 ? (q - .07) / .35 * .547 : q < .54 ? .547 : q < .90 ? .547 + (q - .54) / .36 * .453 : 1; W.draw(f); if (!still) WC.forEach((e, i) => e.classList.toggle("on", [q < .1, q > .17 && q < .36, q > .43 && q < .62, q > .84][i])); };
+    const near = new IntersectionObserver(e => { if (!e[0].isIntersecting) return; near.disconnect(); W = woodBox($("#wbx"), { names: nm, line: ln }); W.load(); on(); }, { rootMargin: "1600px 0px" }); near.observe(pn); addEventListener("scroll", () => { if (!tk) tk = requestAnimationFrame(on); }, { passive: true }); addEventListener("resize", on);
+    const b = $("#b50"); if (!PAGE.boxes) { b.textContent = "Tell us you’d love one"; b.addEventListener("click", () => { location.href = "/choose#box"; }); } else b.addEventListener("click", () => { const [a, z] = nm === "Ira & Neel" ? ["", ""] : nm.split(" & "); bookBox(b, t => { $("#b5e").textContent = t; }, { a, b: z }); });
+  }
 
   /* ---------- the last screen is already the first step ---------- */
   if ($("#mine")) {

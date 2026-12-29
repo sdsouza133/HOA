@@ -59,5 +59,8 @@ Deploy them with `railway up ./words --path-as-root --service words` and the sam
 ## From choosing to giving
 `/choose` shows the sky, the book and the wooden box with any two names. `/g/<key>/choose` does it with the real ones and leads to payment. The wooden box isn't sold: people say they'd want it, and `/desk/<key>/numbers` counts them. `/g/<key>/give` is the letter, the evening it may be opened, and the ways to send it. Until that evening the couple's link shows a sealed envelope and nothing else.
 
+## The wooden box
+`src/boxes.js` takes $50 bookings. A booking waits 72 hours for an answer on `/desk/<key>/numbers`; after that it's refunded by itself, once, with a Stripe idempotency key. Booking switches itself off if the Stripe key can't refund. Buyers see where they stand, and can cancel, on `/booked/<session>`. The pictures in `public/a/wood` are Blender renders, and `quads.json` says where the plate and the book's cover are in each one, so `wood.js` can lay any names on them.
+
 ## Tests
 See `tests/README.md`. Run `attack`, `copies`, `pay` and `ga` before every release.
