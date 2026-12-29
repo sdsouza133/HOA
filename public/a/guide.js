@@ -1,0 +1,1 @@
+{ const e = document.querySelector("#flip"); if (e) { const near = new IntersectionObserver(q => { if (!q[0].isIntersecting) return; near.disconnect(); flipBook(e, PAGE); }, { rootMargin: "900px 0px" }); near.observe(e); } }

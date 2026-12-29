@@ -1,0 +1,22 @@
+language: en-US
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  path_filters:
+    - "!public/a/lib/**"
+    - "!public/a/box/**"
+    - "!public/a/fonts/**"
+    - "!public/a/s/**"
+    - "!**/*.webp"
+    - "!**/*.jpg"
+    - "!**/*.png"
+    - "!**/*.m4a"
+    - "!**/*.wav"
+    - "!src/shapes.json"
+  path_instructions:
+    - path: "server.js"
+      instructions: "This holds private family recordings behind unguessable links and takes payments. Look first for ways to reach another family's data, skip payment, crash the server or fill the disk."
+    - path: "src/store.js"
+      instructions: "Copies recordings to a second bucket and erases them there. Look for ways a recording could be lost, or survive an erase."
+    - path: "public/a/**"
+      instructions: "Plain browser code with a strict content security policy. Names come from strangers, so look for unsafe HTML."
