@@ -40,3 +40,10 @@ html,body{height:100%;overflow:hidden}#stage{height:100vh;height:100dvh;min-heig
 
 .step[data-s="5"] .b{text-shadow:none}#bko{margin-left:auto;margin-right:20px}
 header>*{white-space:nowrap}#home{overflow:hidden;text-overflow:ellipsis;display:block;line-height:44px}#bko{font:400 1rem/1.2 -apple-system,system-ui,sans-serif;display:flex;align-items:center}
+
+/* two quick taps or two thumbs must never zoom the sky away in the middle of the gift */
+#stage,#stage *{touch-action:none}#stage #rg,#stage button:not(#open):not(#star){touch-action:manipulation}
+
+/* the last page: saving the video comes first, the rest sits quietly under it */
+.two{display:flex;flex-wrap:wrap;justify-content:center;gap:0 26px;margin-top:-8px}.two[hidden],#vn:empty{display:none}
+html,body,header,header *,#stage button:not(#open):not(#star){touch-action:none!important}

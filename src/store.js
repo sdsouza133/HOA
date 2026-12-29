@@ -6,7 +6,7 @@ const sha = b => crypto.createHash("sha256").update(b).digest("hex"), mac = (k, 
 module.exports = function (DATA, env = process.env) {
   const { COPY_BUCKET: B, COPY_ID: ID, COPY_SECRET: SECRET, COPY_ENDPOINT: END } = env, REGION = env.COPY_REGION || "auto", on = !!(B && ID && SECRET && /^https?:\/\//.test(END || ""));
   const local = on && /^http:\/\/localhost:\d+$/.test(END), base = on ? (local ? `${END}/${B}` : END.replace("://", `://${B}.`).replace(/\/$/, "")) : "", GONE = path.join(DATA, "gone.json");
-  const REFILL = path.join(DATA, "refilling"), self = { good: () => true }; const kept = k => /^(skies\/[a-z0-9]+\.json|audio\/[a-z0-9]+\/[a-z0-9]+\.m4a|counts\/[0-9-]+\.json|requests\.jsonl)$/.test(k);
+  const REFILL = path.join(DATA, "refilling"), self = { good: () => true }; const kept = k => /^(skies\/[a-z0-9]+\.json|audio\/[a-z0-9]+\/[a-z0-9]+\.m4a|counts\/([0-9-]+|wants)\.json|requests\.jsonl)$/.test(k);
   async function call(method, key, { query = {}, data = Buffer.alloc(0) } = {}) {
     const e = s => encodeURIComponent(s).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()), u = new URL(base + "/" + key.split("/").map(e).join("/")), q = Object.keys(query).sort().map(k => `${e(k)}=${e(query[k])}`).join("&"), t = new Date().toISOString().replace(/[-:]|\.\d+/g, ""), d = t.slice(0, 8), h = sha(data), scope = `${d}/${REGION}/s3/aws4_request`;
     const canon = [method, u.pathname, q, `host:${u.host}\nx-amz-content-sha256:${h}\nx-amz-date:${t}\n`, "host;x-amz-content-sha256;x-amz-date", h].join("\n"), sig = crypto.createHmac("sha256", mac(mac(mac(mac("AWS4" + SECRET, d), REGION), "s3"), "aws4_request")).update(`AWS4-HMAC-SHA256\n${t}\n${scope}\n${sha(canon)}`).digest("hex");

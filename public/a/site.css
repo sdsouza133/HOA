@@ -35,3 +35,5 @@ footer{padding:40px clamp(24px,6vw,96px) 48px;font-size:1rem;display:flex;flex-w
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 
 .ck{position:fixed;z-index:60;top:calc(76px + env(safe-area-inset-top));left:12px;right:12px;max-width:760px;margin:auto;display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;padding:16px 20px;border-radius:20px;background:#1b1320f2;border:1px solid var(--line);box-shadow:0 18px 60px #000a}.ck p{flex:1 1 300px;font-size:1rem;line-height:1.45;color:var(--ink)}.ck div{display:flex;gap:10px;flex:none}
+
+html{touch-action:manipulation}

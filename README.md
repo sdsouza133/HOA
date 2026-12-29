@@ -49,5 +49,15 @@ There are no accounts. The giver's private link is emailed to them when they beg
 ## Sound
 Phones only allow sound that begins inside a real tap. `home.js` opens the player and the music in that tap and fetches files ahead. Test with `--autoplay-policy=user-gesture-required`, never with the rule switched off.
 
+## The two helpers
+Both are private Railway services with no public address. They sleep when nobody needs them, and keep nothing.
+- `words/` turns a voice into text, in the language spoken and in English (Whisper large-v3 on our own machine). `WORDS_AT` on the web service points to it. Its text is a draft: only the giver sees it until somebody says it's right, and nothing is printed before that.
+- `film/` makes the video of a gift. It opens `/g/<key>/reel`, draws every frame on its own clock, and lays the sound underneath. `FILM_AT` points to it. Videos live in `films/` on the volume, are never copied, and can always be made again.
+
+Deploy them with `railway up ./words --path-as-root --service words` and the same for `film`.
+
+## From choosing to giving
+`/choose` shows the sky, the book and the wooden box with any two names. `/g/<key>/choose` does it with the real ones and leads to payment. The wooden box isn't sold: people say they'd want it, and `/desk/<key>/numbers` counts them. `/g/<key>/give` is the letter, the evening it may be opened, and the ways to send it. Until that evening the couple's link shows a sealed envelope and nothing else.
+
 ## Tests
 See `tests/README.md`. Run `attack`, `copies`, `pay` and `ga` before every release.

@@ -2,7 +2,7 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], KEEP = "sky-draft"; let jump = 0;
   const st = { s: 0, a: "", b: "", city: 9, place: "Edison", y: 2027, m: 5, d: 16, min: 1140, from: "", contact: "", people: [], who: "" };
   try { const k = JSON.parse(sessionStorage.getItem(KEEP) || "null"); if (k && (k.skip || k.invite === PAGE.invite)) { Object.assign(st, k, { s: 0 }); jump = k.skip; delete st.skip; } } catch (e) { }
-  if (!PAGE.invite) st.plan = new URLSearchParams(location.search).get("with") === "us" ? "with" : st.plan || "sky";
+  if (!PAGE.invite) st.plan = new URLSearchParams(location.search).get("with") === "us" ? "with" : st.plan === "with" ? "with" : "sky";
   const keep = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ ...st, invite: PAGE.invite })); } catch (e) { } };
   const sky = makeSky($("#sky"), { city: st.city, y: st.y, m: st.m, d: st.d, radius: (w, h) => Math.min(w * .43, h * (w < 700 ? .2 : .25)), cy: w => w < 700 ? .31 : .34, onframe: () => names.place() });
   const names = pinNames(sky, $("#ppl"), (p, i) => { const b = document.createElement("button"), s = document.createElement("span"); b.type = "button"; b.className = "dark"; s.textContent = p.n; b.append(s); b.setAttribute("aria-label", `Remove ${p.n}`); b.title = "Press to remove"; b.addEventListener("click", () => { st.people.splice(i, 1); folk(); }); return b; });

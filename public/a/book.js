@@ -13,14 +13,14 @@
     add("r", "title", `<h1>${esc(pair)}</h1><p>${esc(date)}, ${clock(G.min)}<br>${esc(G.place)}</p>${G.sample ? "<p class=\"smp\">A sample. This family is invented, and their voices are AI.</p>" : ""}`);
     W.forEach((p, i) => {
       add("l", "", pic(ring(i)) + `<p class="under">${own(p.n)} star is ${esc(sky.star(i) || "up here")}</p>`);
-      const w = p.t && p.x ? `<p${lang(p.t)}>${esc(p.t)}</p><p class="en">${esc(p.x)}</p>` : p.t || p.x ? `<p class="only"${lang(p.t || p.x)}>${esc(p.t || p.x)}</p>` : `<p class="wait">What ${esc(p.n)} said will be written here.</p>`;
-      add("r", "", `<div class="say"><h2>${esc(p.n)}</h2><div class="fit">${w}</div></div><a class="qr" href="${G.at}/${p.id}">${code(`${G.at}/${p.id}`)}<p>Hear it in<br>${own(p.n)} own voice</p></a>`);
+      const w = p.t && p.x ? `<p${lang(p.t)}>${esc(p.t)}</p><p class="en">${esc(p.x)}</p>` : p.t || p.x ? `<p class="only"${lang(p.t || p.x)}>${esc(p.t || p.x)}</p>` : `<p class="wait">${p.w === "soon" ? `Writing down what ${esc(p.n)} said…` : `What ${esc(p.n)} said will be written here.`}</p>`;
+      add("r", "", `<div class="say"><h2>${esc(p.n)}</h2><div class="fit">${w}</div></div><a class="qr" href="${p.smp ? "/sample" : `${G.at}/${p.id}`}">${code(p.smp ? "/sample" : `${G.at}/${p.id}`)}<p>${p.smp ? `A sample voice,<br>until ${esc(p.n)} speaks` : `Hear it in<br>${own(p.n)} own voice`}</p></a>`);
     });
     while (pages.length + 1 - (ask.has("inside") ? 0 : 1) < (G.sample && !ask.has("inside") ? 13 : 20)) { add("l", "blank", ""); add("r", "", `<div class="lines"><h2>In your own words</h2>${"<i></i>".repeat(8)}</div>`); }
     add("l", "end", `<p>Hear them all together, in the sky you married under.</p><a href="${G.at}">${code(G.at)}</a>`);
   }
-  $("#book").innerHTML = pages.join(""); $("#bk").href = G.back; const left = W.filter(p => !p.t && !p.x).length;
-  $("#bp").textContent = left ? "We’re still writing it down. Nothing is printed until you’ve said yes to every page." : "Read every page. Nothing is printed until you’ve said yes.";
+  $("#book").innerHTML = pages.join(""); $("#bk").href = G.back; const left = W.filter(p => p.w && p.w !== "ok").length;
+  $("#bp").textContent = G.trying ? "Sample voices are standing in for anyone who hasn’t spoken yet." : !G.has ? "This is how it looks printed. The hardcover comes with The Sky and the Book." : left ? "Some words still need checking. Nothing is printed until you’ve said yes to every page." : "Read every page. Nothing is printed until you’ve said yes.";
   if (ask.has("inside") || ask.has("cover") || !(window.BOOK = flipBook($("#flip"), G))) for (const q of [".fbw", ".each"]) $(q).hidden = true;
   if (G.sample) { $(".bar h1").textContent = "A sample book"; $("#bp").textContent = "Take a corner and turn it. Touch a code to hear the voice, or scan it with another phone."; $("#mk").hidden = false; }
   /* long messages get smaller letters, never cut off */

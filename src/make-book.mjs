@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
 const [, , link, out = "."] = process.argv, draft = process.argv.includes("--draft"), u = new URL(link), at = u.pathname.replace(/\/(book)?$/, ""), sample = at === "/sample"; // https://houseofarundhati.com/sample makes the sample book
 const s = sample ? { people: [], wrapped: true } : await (await fetch(`${u.origin}/api${at}`)).json(); if (!s.people) throw new Error("That link has no sky behind it.");
-const empty = s.people.filter(p => p.sent && !p.words).map(p => p.n); if (empty.length && !draft) { console.error("Not written down yet: " + empty.join(", ")); process.exit(1); }
+const empty = s.people.filter(p => p.sent && p.words !== "ok").map(p => p.n); if (empty.length && !draft) { console.error("Words nobody has checked yet: " + empty.join(", ")); process.exit(1); }
 if (!s.wrapped && !draft) { console.error("It isn't wrapped yet, so the codes in the book wouldn't open."); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 for (const w of ["inside", "cover"]) {

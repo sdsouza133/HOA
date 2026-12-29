@@ -25,7 +25,7 @@
   function enter(s) {
     if (s === scene) return; scene = s; $("#ppl").classList.toggle("on", s === "ring" || s === "fin");
     if (s === "sky") { sky.write(""); sky.S.min = 1290; sky.mode("drift"); } else if (s === "names") { sky.S.min = 1290; sky.mode("drift"); sky.write(pair, .4); } else if (s === "turn") { sky.write(""); sky.mode("turn"); } else if (s === "ring") { sky.write(""); sky.S.min = F.min; folk(0); sky.mode("people"); } else if (s === "fin") { sky.write(""); sky.S.min = F.min; folk(N); sky.mode("people"); }
-    if (/^v/.test(s)) { const i = +s.slice(1), new1 = !(sky.S.people[i] && sky.S.people[i].sent); sky.write(""); sky.S.min = F.min; folk(i + 1); sky.mode("one", i); if (new1) sky.flash(i); $("#sn").textContent = V[i].t ? V[i].n : ""; Q = partsOf(V[i]); part = 0; $("#sq").textContent = V[i].t ? Q[0].t : V[i].n; $("#sq").lang = /[\u0900-\u097f]/.test(V[i].t) ? "hi" : "en"; $("#sx").textContent = Q[0].x; on = i; t0 = performance.now(); if (snd) voice(i); } else { on = -1; if (said) hush(); }
+    if (/^v/.test(s)) { const i = +s.slice(1), new1 = !(sky.S.people[i] && sky.S.people[i].sent); sky.write(""); sky.S.min = F.min; folk(i + 1); sky.mode("one", i); if (new1) sky.flash(i); $("#sn").textContent = V[i].smp ? `A sample voice, until ${V[i].n} speaks` : V[i].t ? V[i].n : ""; Q = partsOf(V[i]); part = 0; $("#sq").textContent = V[i].t ? Q[0].t : V[i].n; $("#sq").lang = /[\u0900-\u097f]/.test(V[i].t) ? "hi" : "en"; $("#sx").textContent = Q[0].x; on = i; t0 = performance.now(); if (snd) voice(i); } else { on = -1; if (said) hush(); }
   }
   function draw() {
     const r = film.getBoundingClientRect(), h = H(); p = -r.top / h; $("#hd")?.classList.toggle("solid", p > T.end + .4); hidden = r.bottom < 0 || (p > T.open + .1 && p < T.zoom + .1); if (r.bottom < -h * .5) { if (on >= 0 || !vo.paused) { on = -1; hush(); } stopFilm(); duck(true); return; } duck(false);
@@ -86,7 +86,7 @@
   if ($("#mine")) {
   let last = null; const near = new IntersectionObserver(([e]) => { if (e.isIntersecting && !last) { last = makeSky($("#last"), { city: 0, min: 1290, paused: () => { const r = $("#last").getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight; } }); type(); } }, { rootMargin: "400px" }); near.observe($("#mine"));
   const type = () => { const a = $("#na").value.trim(), b = $("#nb").value.trim(); $("#nn").disabled = !(a && b); if (last) last.write(a && b ? `${a} & ${b}` : a || b, innerWidth < 700 ? .28 : .3); }; $("#na").addEventListener("input", type); $("#nb").addEventListener("input", type); $("#na").addEventListener("keydown", e => { if (e.key === "Enter" && !$("#nb").value) { e.preventDefault(); $("#nb").focus(); } });
-  $("#mf").addEventListener("submit", e => { e.preventDefault(); const a = $("#na").value.trim(), b = $("#nb").value.trim(); if (!a || !b) return; try { sessionStorage.setItem("sky-draft", JSON.stringify({ a, b, skip: 2 })); } catch (x) { } location.href = "/make"; });
+  $("#mf").addEventListener("submit", e => { e.preventDefault(); const a = $("#na").value.trim(), b = $("#nb").value.trim(); if (!a || !b) return; try { sessionStorage.setItem("sky-draft", JSON.stringify({ a, b, skip: 2 })); } catch (x) { } location.href = "/choose"; });
   }
   fit(); draw(); if (location.hash) setTimeout(() => { const t = $(location.hash); t && t.scrollIntoView({ behavior: "instant" }); }, 60);
 }

@@ -5,3 +5,5 @@ src/*.py
 print-sample/
 tests
 brand
+words
+film

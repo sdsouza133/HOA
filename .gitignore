@@ -9,3 +9,4 @@ src/make-samples.py
 tests/out/
 *.command
 brand/
+src/make-try.py

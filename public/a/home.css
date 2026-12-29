@@ -21,3 +21,5 @@ header nav{display:flex;align-items:center;gap:22px}header .lk{color:var(--ink);
 footer .gl{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 32px;padding-bottom:26px;margin-bottom:14px;border-bottom:1px solid var(--line)}footer .gl a{min-height:44px;display:flex;align-items:center;text-decoration:none}footer .gl a:hover{color:var(--ink)}
 
 #mu{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff14;color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .2s}#mu:hover{background:#ffffff2b}#mu[aria-pressed="false"] .w,#mu[aria-pressed="true"] .x{display:none}@media(max-width:560px){header nav{gap:10px}}
+
+.wb{text-align:center;margin:26px auto 0;color:#ddd2c8;max-width:34em}
