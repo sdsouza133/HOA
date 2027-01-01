@@ -25,15 +25,20 @@ def sound(raw):
     out += [g.to_ndarray() for g in R.resample(None)]
     return np.concatenate(out, axis=1).flatten().astype(np.float32) / 32768
 
-LOOP = re.compile(r"(?<!\S)((?:\S+\s+){0,3}?\S+?)([.,!?।]*)(?:\s+\1[.,!?।]*){5,}(?!\S)")
+LOOPS = [re.compile(r"(?<!\S)((?:\S+\s+){%s}?\S+?)([.,!?।]*)(?:\s+\1[.,!?।]*){%d,}(?!\S)" % k) for k in (("0,1", 5), ("2,8", 3))]
 def unloop(t): # when a voice stops halfway through a word, the software can get stuck and write the last thing it heard over and over
-    return LOOP.sub(lambda m: m.group(1) + (re.search(r"[.,!?।]*$", m.group(0)).group(0) or m.group(2)), t)
+    for L in LOOPS: t = L.sub(lambda m: m.group(1) + (re.search(r"[.,!?।]*$", m.group(0)).group(0) or m.group(2)), t)
+    return t
 
 def hear(audio, lang, task):
     from math import exp
-    S, info = MODEL.transcribe(audio, language=lang, task=task, beam_size=5, condition_on_previous_text=False, temperature=[0.0, 0.4]) # a second try at most: each one costs as much as the first; S = list(S)
-    T = unloop(re.sub(r"\s+", " ", "".join(s.text for s in S)).strip()); n = sum(len(s.tokens) for s in S) or 1
-    return T, exp(sum(s.avg_logprob * len(s.tokens) for s in S) / n) if S else 0.0
+    def go(**k): # nobody says more words than this in the time, so a stuck one stops early and never holds up the next voice
+        S, info = MODEL.transcribe(audio, language=lang, task=task, beam_size=5, condition_on_previous_text=False, temperature=0.0, max_new_tokens=min(440, int(min(30, len(audio) / 16000) * 25) + 24), **k); S = list(S)
+        return re.sub(r"\s+", " ", re.sub("\ufffd+\\s*$", "", "".join(s.text for s in S))).strip(), S
+    T, S = go()
+    if S and (unloop(T) != T or max(s.compression_ratio for s in S) > 2.4): T, S = go(no_repeat_ngram_size=8) # once more, and this time it may not say the same thing twice
+    n = sum(len(s.tokens) for s in S) or 1
+    return unloop(T).replace("\ufffd", ""), exp(sum(s.avg_logprob * len(s.tokens) for s in S) / n) if S else 0.0
 
 def write(raw):
     t0 = time.time(); audio = sound(raw)[:16000 * 75]
