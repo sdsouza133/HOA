@@ -25,6 +25,8 @@
   /* ---------- words on the screen ---------- */
   const rows = (t, w) => { const out = []; let l = ""; for (const k of t.split(" ")) { const n = l ? l + " " + k : k; if (l && c.measureText(n).width > w) { out.push(l); l = k; } else l = n; } if (l) out.push(l); return out; };
   function text(t, y, size, font, col, a, lead = 1.32, w = W * (wide ? .72 : .84)) { if (!t || a <= .003) return 0; size *= U; c.font = `${size}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; let L = rows(t, w); if (L.length > 1) { let lo = w * .5, hi = w; for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (rows(t, m).length > L.length) lo = m; else hi = m; } L = rows(t, hi); } c.globalAlpha = a; c.fillStyle = col; c.shadowColor = "#050308"; c.shadowBlur = 22 * U; L.forEach((k, i) => c.fillText(k, W / 2, y + size * lead * (i + .5))); c.shadowBlur = 0; c.globalAlpha = 1; return L.length * size * lead; }
+  /* the couple's names: on one line if they can be, a little smaller if that's what it takes, and never on top of what comes next */
+  const fit = (t, size, font, least = .7, w = W * (wide ? .72 : .84)) => { c.font = `${size * U}px ${font}`; const k = w / c.measureText(t).width; return k >= 1 ? size : k >= least ? size * k * .99 : size * least; };
   const band = (now, a, z, f = .55) => sm(Math.min((now - a) / f, (z - now) / f)), low = wide ? .7 : .68;
   function names(now) { // everyone's name beside their star, once the whole sky is in view
     const a = scene === "ring" ? band(now, at.ring + 1.1, at.ring + P.ring - .1) : scene === "fin" ? band(now, at.fin + 1.5, END + 1) : 0; if (a <= 0) return; const D = []; c.font = `${17 * U}px ${TIR}`; c.textAlign = "center"; c.textBaseline = "middle"; const S = V.map((_, i) => sky.spot(i));
@@ -33,7 +35,7 @@
   function over() {
     const now = T; box(now);
     /* the very first frame is the picture their phone shows for the video, so it already has the box and their names */
-    text("For", H * (wide ? .05 : .11), 24, TIR, DIM, band(now, -1, at.zoom - .1)); text(both, H * (wide ? .05 : .11) + 34 * U, 50, ROZ, GOLD, band(now, -1, at.zoom - .1), 1.15);
+    text("For", H * (wide ? .05 : .11), 24, TIR, DIM, band(now, -1, at.zoom - .1)); text(both, H * (wide ? .05 : .11) + 34 * U, fit(both, 50, ROZ), ROZ, GOLD, band(now, -1, at.zoom - .1), 1.15);
     text("From everyone who loves you", H * (wide ? .88 : .83), 27, TIR, INK, band(now, -1, at.zoom - .1));
     text(G.future ? "This is the sky you’ll marry under" : "This is the sky you got married under", H * low, 30, TIR, INK, band(now, at.names + 1.3, at.turn - .05));
     if (scene === "turn") { const a = band(now, at.turn + .1, at.ring - .05); const y = H * low; text(clock(sky.S.min), y - 40 * U, 64, TIR, INK, a, 1.1); text(`${G.d} ${MONTHS[G.m - 1]} ${G.y}, over ${G.place}`, y + 40 * U, 25, TIR, DIM, a); }
@@ -43,7 +45,7 @@
       if (v.t) { y += text(v.n, y, 25, TIR, GOLD, a) + 14 * U; const f = Q[k].t.length > 105 ? 29 : 34; y += text(Q[k].t, y, wide ? f * .86 : f, TIR, INK, b, 1.36) + 14 * U; text(Q[k].x, y, wide ? 21 : 23, TIR, DIM, b, 1.4); }
       else { y += text(v.n, y + 24 * U, 58, ROZ, INK, a, 1.15) + 40 * U; const st = sky.star(on); if (st) text(`This star is ${st}`, y, 24, TIR, DIM, a); }
     }
-    if (scene === "fin") { const y = H * (wide ? .72 : .7), a = band(now, at.fin + 1.2, END + 1); text(both, y, 54, ROZ, GOLD, a, 1.15); text(`${G.place}, ${G.d} ${MONTHS[G.m - 1]} ${G.y}`, y + 74 * U, 25, TIR, INK, a); text("This constellation is yours", y + 116 * U, 25, TIR, DIM, a); text("House of Arundhati", H * (wide ? .94 : .945), 18, TIR, DIM, a * .8); }
+    if (scene === "fin") { const y = H * (wide ? .69 : .7), a = band(now, at.fin + 1.2, END + 1), z = wide ? 22 : 25, e = y + Math.max((wide ? 50 : 62) * U, text(both, y, fit(both, wide ? 44 : 54, ROZ), ROZ, GOLD, a, 1.15)) + (wide ? 4 : 12) * U; text(`${G.place}, ${G.d} ${MONTHS[G.m - 1]} ${G.y}`, e, z, TIR, INK, a); text("This constellation is yours", e + (wide ? 30 : 42) * U, z, TIR, DIM, a); text("House of Arundhati", H * (wide ? .935 : .945), 18, TIR, DIM, a * .8); }
     const f = (now - END + 1.1) / 1.0; if (f > 0) { c.globalAlpha = cl(f); c.fillStyle = "#000"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   }
 

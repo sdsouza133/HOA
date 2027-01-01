@@ -25,10 +25,14 @@ def sound(raw):
     out += [g.to_ndarray() for g in R.resample(None)]
     return np.concatenate(out, axis=1).flatten().astype(np.float32) / 32768
 
+LOOP = re.compile(r"(?<!\S)((?:\S+\s+){0,3}?\S+?)([.,!?।]*)(?:\s+\1[.,!?।]*){5,}(?!\S)")
+def unloop(t): # when a voice stops halfway through a word, the software can get stuck and write the last thing it heard over and over
+    return LOOP.sub(lambda m: m.group(1) + (re.search(r"[.,!?।]*$", m.group(0)).group(0) or m.group(2)), t)
+
 def hear(audio, lang, task):
     from math import exp
-    S, info = MODEL.transcribe(audio, language=lang, task=task, beam_size=5, condition_on_previous_text=False); S = list(S)
-    T = re.sub(r"\s+", " ", "".join(s.text for s in S)).strip(); n = sum(len(s.tokens) for s in S) or 1
+    S, info = MODEL.transcribe(audio, language=lang, task=task, beam_size=5, condition_on_previous_text=False, temperature=[0.0, 0.4]) # a second try at most: each one costs as much as the first; S = list(S)
+    T = unloop(re.sub(r"\s+", " ", "".join(s.text for s in S)).strip()); n = sum(len(s.tokens) for s in S) or 1
     return T, exp(sum(s.avg_logprob * len(s.tokens) for s in S) / n) if S else 0.0
 
 def write(raw):
@@ -57,7 +61,7 @@ class H(BaseHTTPRequestHandler):
         try:
             READY.wait(240)
             with ONE: o = write(raw)
-            self.end(200, o)
+            print("wrote", o["sec"], "s in", round(sum(o["ms"]) / 1000, 1), "s", o["lang"]); self.end(200, o)
         except (BrokenPipeError, ConnectionResetError): pass
         except Exception as e: print("couldn't write one:", type(e).__name__); self.end(422, {})
         finally: waiting -= 1

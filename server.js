@@ -101,9 +101,9 @@ const save = s => { if (byG.get(s.g) !== s) throw gone(); s.touched = Date.now()
 const wipe = s => { cut(s); if (s.cs && !s.paid) stripe(`checkout/sessions/${encodeURIComponent(s.cs.id)}/expire`, {}).catch(() => { }); copies.erase(`skies/${s.id}.json`); copies.erase(`audio/${s.id}/`); fs.rmSync(path.join(AUDIO, s.id), { recursive: true, force: true }); fs.rmSync(path.join(SKIES, s.id + ".json"), { force: true }); copies.sure(); byG.delete(s.g); byV.delete(s.v); byO.delete(s.o); };
 /* ---------- the whole gift as a video, made by our own film service. It can always be made again, so it's never copied, and old ones make room for new ones ---------- */
 const FILMS = path.join(DATA, "films"); fs.mkdirSync(FILMS, { recursive: true }); for (const f of fs.readdirSync(FILMS)) if (f.endsWith(".part")) fs.rmSync(path.join(FILMS, f), { force: true });
-const FILM = /^http:\/\/([a-z0-9-]+\.railway\.internal|localhost):\d+$/.test(process.env.FILM_AT || "") ? process.env.FILM_AT : "", reels = []; let filming = null, pace = 1.2;
+const FILM = /^http:\/\/([a-z0-9-]+\.railway\.internal|localhost):\d+$/.test(process.env.FILM_AT || "") ? process.env.FILM_AT : "", reels = []; let filming = null, pace = 2.4;
 const cut = (s, but = "") => { for (const f of fs.readdirSync(FILMS)) if (f.startsWith(s.id + "-") && f !== but) fs.rmSync(path.join(FILMS, f), { force: true }); };
-const reel = (s, tv) => `${s.id}-${crypto.createHash("sha256").update(JSON.stringify([2, s.a, s.b, s.city, s.place, s.y, s.m, s.d, s.min, s.people.filter(p => p.e).map(p => [p.id, p.n, p.seat, p.at, p.t || "", p.x || ""])])).digest("hex").slice(0, 16)}${tv ? "-tv" : ""}.mp4`;
+const reel = (s, tv) => `${s.id}-${crypto.createHash("sha256").update(JSON.stringify([3, s.a, s.b, s.city, s.place, s.y, s.m, s.d, s.min, s.people.filter(p => p.e).map(p => [p.id, p.n, p.seat, p.at, p.t || "", p.x || ""])])).digest("hex").slice(0, 16)}${tv ? "-tv" : ""}.mp4`;
 const cover = s => reel(s).replace(/\.mp4$/, "-cover.jpg");
 const runs = s => 38 + s.people.filter(p => p.e).reduce((n, p) => n + p.len + 1.8, 0);
 const shoot = (s, tv = false) => { if (!FILM || !s.wrapped) return; const f = reel(s, tv); if (fs.existsSync(path.join(FILMS, f)) || filming?.f === f || reels.some(j => j.f === f) || reels.length > 300) return; reels.push({ g: s.g, f, tv, n: 0 }); roll(); };
@@ -196,7 +196,7 @@ let leaving = false; const WORDS = /^http:\/\/([a-z0-9-]+\.railway\.internal|loc
 const unwritten = p => !!p.e && !p.t && !p.x && p.wr?.at !== p.at;
 const pen = s => { if (!WORDS || s.people.every(p => !unwritten(p))) return; for (const p of s.people) if (unwritten(p) && pens.length < 400 && !pens.some(j => j.p === p.id && j.at === p.at)) pens.push({ g: s.g, p: p.id, at: p.at, n: 0 }); scribe(); };
 /* it sleeps when nobody needs it, so it's woken while a relative is still reading the question */
-let woken = 0; const rouse = () => { if (WORDS && Date.now() - woken > 6e4) { woken = Date.now(); fetch(WORDS + "/", { signal: AbortSignal.timeout(60000) }).then(r => r.body?.cancel()).catch(() => { }); } };
+const wokenAt = new Map(), nudge = at => { if (at && Date.now() - (wokenAt.get(at) || 0) > 6e4) { wokenAt.set(at, Date.now()); fetch(at + "/", { signal: AbortSignal.timeout(60000) }).then(r => r.body?.cancel()).catch(() => { }); } }, rouse = () => nudge(WORDS);
 async function scribe() {
   if (penning) return; penning = true;
   try {
@@ -293,7 +293,7 @@ async function api(req, res, P) {
     if (!names.some(n => n.toLowerCase() === s.from.toLowerCase())) names.unshift(s.from); // the giver always has a star, and lights it first
     const sky = { id: id(10), g: id(20), v: id(14), o: id(16), ...s, invite: inv ? inv.invite : "", made: Date.now(), wrapped: false, people: names.slice(0, MAX_PEOPLE).map((n, i) => ({ id: id(8), n, seat: i, ...(n.toLowerCase() === s.from.toLowerCase() ? { host: true } : {}) })) };
     
-    index(sky); try { save(sky); } catch (e) { byG.delete(sky.g); byV.delete(sky.v); byO.delete(sky.o); throw e; } welcome(sky); return json(res, 200, { g: sky.g });
+    index(sky); try { save(sky); } catch (e) { byG.delete(sky.g); byV.delete(sky.v); byO.delete(sky.o); throw e; } welcome(sky); rouse(); return json(res, 200, { g: sky.g });
   }
   if (P[1] === "g") {
     const s = byG.get(P[2]); if (!s) return json(res, 404, { error: "We can’t find that sky." });
@@ -395,7 +395,7 @@ async function handle(req, res) {
   if (p === "/privacy" || p === "/terms") { const n = p.slice(1); PAGES[n] = page(n).replace("{{who}}", () => WHO.name ? `House of Arundhati is run by ${esc(WHO.name)}${WHO.at ? ", " + esc(WHO.at) : ""}. ` : "").replaceAll("{{mail}}", () => WHO.mail ? `Write to us at <a href="mailto:${esc(WHO.mail)}">${esc(WHO.mail)}</a>.` : "Use the message we sent you about your gift, and reply to it."); return html(req, res, n, { canon: p }); }
   if (P[0] === "booked" && P[1] && P.length === 2) { const b = await boxes.find(P[1]); if (b) return html(req, res, "booked", { priv: true, title: "Your wooden box", data: { ...b, cs: P[1] } }); return html(req, res, "lost", { status: 404, priv: true }); }
   if (p === "/choose") return html(req, res, "choose", { canon: "/choose", og: { t: "See it with their names on it", d: "Their sky, their book, and a carved wooden box.", i: "/a/og-box.jpg" }, data: { ...pub(DEMO), boxes: boxes.on(), a: "", b: "", people: [["Nani", 0], ["Dada ji", 1], ["Mummy", 2], ["Masi", 3], ["Rohan", 6]].map(([n, k], i) => { const q = TRY[k]; return { id: "p" + i, n, seat: i, t: q.t, x: q.x, s: q.s, e: q.e, w: "ok", smp: 1 }; }) } });
-  if (P[0] === "make" && P.length <= 2) { const i = P[1] && INVITES.get(P[1]); if (P[1] && !i) return html(req, res, "lost", { status: 404, priv: true }); return html(req, res, "make", { priv: !!i, canon: i ? undefined : "/make", data: i ? { invite: i.invite, a: i.a, b: i.b } : {} }); }
+  if (P[0] === "make" && P.length <= 2) { const i = P[1] && INVITES.get(P[1]); if (P[1] && !i) return html(req, res, "lost", { status: 404, priv: true }); if (i) rouse(); return html(req, res, "make", { priv: !!i, title: i ? "A gift for a couple you love" : undefined, canon: i ? undefined : "/make", og: i ? { t: i.a ? `For ${i.a} and ${i.b}` : "This one is yours to give", d: "A gift for a couple, made of their family’s voices. It’s free, and it takes about five minutes to begin.", i: "/a/og-box.jpg" } : { t: "Make a sky for a couple you love", d: "Every star is someone who loves them. It’s free to make.", i: "/a/og-star.jpg" }, data: i ? { invite: i.invite, a: i.a, b: i.b } : {} }); }
   if (P[0] === "sample" && P.length <= 2) { // Ira and Neel, the invented family from the homepage: their sky, their book, and one page for each code in it
     const w = P[1] && DEMO.people.find(q => q.id === P[1]);
     if (P.length === 1) return html(req, res, "gift", { priv: true, title: "Ira & Neel, a sample", data: { ...pub(DEMO), from: "", env: { note: "", by: "Riya", more: 4 }, mark: "A sample. The family is invented, the voices are AI", voices: DEMO.people.map(q => ({ n: q.n, i: q.seat, t: q.t || q.x, x: q.t && q.x, s: `/a/s/demo-${q.id}.m4a`, e: SHAPES["demo-" + q.id] })), cta: { t: "Make one for a couple you love", h: "/make" } } });
@@ -407,6 +407,7 @@ async function handle(req, res) {
   if (P[0] === "g") {
     const s = byG.get(P[1]);
     const trying = !!s && new URL(req.url, "http://x").searchParams.has("try") && s.people.some(q => !q.e); if (s) pen(s);
+    if (s && !s.wrapped && s.people.some(q => !q.e || unwritten(q))) rouse(); if (s && !s.wrapped && s.people.filter(q => q.e).length > 2 && (P.length === 2 || P[2] === "listen")) nudge(FILM);
     if (s && P.length === 2) return html(req, res, "sky", { priv: true, title: `The sky for ${s.a} & ${s.b}`, data: { g: s.g, ...mine(s) } });
     if (s && P[2] === "choose" && P.length === 3) return html(req, res, "choose", { priv: true, title: `For ${s.a} & ${s.b}`, data: { g: s.g, ...mine(s), boxes: boxes.on() } });
     if (s && P[2] === "give" && P.length === 3) { if (!s.wrapped) { res.writeHead(303, { ...HEAD, Location: "/g/" + s.g, "Cache-Control": "no-store" }); return res.end(); } return html(req, res, "give", { priv: true, title: "Give it to them", data: { g: s.g, ...mine(s) } }); }
