@@ -1,0 +1,9 @@
+data
+.git
+*.md
+src/*.py
+print-sample/
+tests
+brand
+words
+film

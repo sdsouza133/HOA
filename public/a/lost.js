@@ -1,0 +1,1 @@
+makeSky(document.querySelector("#sky"), { city: 0 }); if (PAGE.soon) { document.querySelector("#h").textContent = "Your gift isn’t ready to open yet"; document.querySelector("#p").textContent = "Somebody is still putting stars in it. Try this link again a little later."; }
